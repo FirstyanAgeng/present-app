@@ -3,15 +3,26 @@ import * as faceapi from "@vladmandic/face-api";
 
 type Props = {
   onDescriptor: (desc: number[] | null) => void;
+  autoStart?: boolean;
+  showControls?: boolean;
+  enabled?: boolean;
+  stopMessage?: string;
 };
 
-const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
+const FaceDetector: React.FC<Props> = ({
+  onDescriptor,
+  autoStart = false,
+  showControls = true,
+  enabled = true,
+  stopMessage = "Stopped",
+}) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const intervalRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const processingRef = useRef(false);
   const tfReadyRef = useRef(false);
+  const missedFramesRef = useRef(0);
   const [started, setStarted] = useState(false);
   const [status, setStatus] = useState<string>("Idle");
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -28,6 +39,18 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
     };
     listDevices();
   }, []);
+
+  useEffect(() => {
+    if (!enabled) {
+      stopCamera();
+      return;
+    }
+
+    if (autoStart && !started) {
+      void startCamera();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, enabled, selectedDeviceId]);
 
   useEffect(() => {
     return () => {
@@ -129,10 +152,15 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
           }
 
           if (!detection) {
-            onDescriptor(null);
-            setStatus("Tidak terdeteksi wajah");
+            missedFramesRef.current += 1;
+            if (missedFramesRef.current >= 3) {
+              onDescriptor(null);
+              setStatus("Tidak terdeteksi wajah");
+            }
             return;
           }
+
+          missedFramesRef.current = 0;
 
           const faceCanvases = await faceapi.extractFaces(videoRef.current, [
             detection,
@@ -140,8 +168,11 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
           const faceCanvas = faceCanvases[0];
 
           if (!faceCanvas) {
-            onDescriptor(null);
-            setStatus("Tidak terdeteksi wajah");
+            missedFramesRef.current += 1;
+            if (missedFramesRef.current >= 3) {
+              onDescriptor(null);
+              setStatus("Tidak terdeteksi wajah");
+            }
             return;
           }
 
@@ -198,44 +229,47 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
       canvasRef.current = null;
     }
     processingRef.current = false;
+    missedFramesRef.current = 0;
     setStarted(false);
-    setStatus("Stopped");
+    setStatus(stopMessage);
     onDescriptor(null);
   };
 
   return (
     <div className="w-full">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <select
-          value={selectedDeviceId || ""}
-          onChange={(e) => setSelectedDeviceId(e.target.value || null)}
-          className="w-full sm:flex-1 border border-slate-300 bg-white px-3 py-2 rounded"
-        >
-          <option value="">Default camera</option>
-          {devices.map((d) => (
-            <option key={d.deviceId} value={d.deviceId}>
-              {d.label || d.deviceId}
-            </option>
-          ))}
-        </select>
-        {!started ? (
-          <button
-            onClick={startCamera}
-            className="w-full sm:w-auto px-4 py-2 bg-blue-500 text-white rounded"
+      {showControls && (
+        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <select
+            value={selectedDeviceId || ""}
+            onChange={(e) => setSelectedDeviceId(e.target.value || null)}
+            className="w-full rounded border border-slate-300 bg-white px-3 py-2 sm:flex-1"
           >
-            Connect Camera
-          </button>
-        ) : (
-          <button
-            onClick={stopCamera}
-            className="w-full sm:w-auto px-4 py-2 bg-red-500 text-white rounded"
-          >
-            Stop Camera
-          </button>
-        )}
-      </div>
+            <option value="">Default camera</option>
+            {devices.map((d) => (
+              <option key={d.deviceId} value={d.deviceId}>
+                {d.label || d.deviceId}
+              </option>
+            ))}
+          </select>
+          {!started ? (
+            <button
+              onClick={startCamera}
+              className="w-full rounded bg-blue-500 px-4 py-2 text-white sm:w-auto"
+            >
+              Connect Camera
+            </button>
+          ) : (
+            <button
+              onClick={stopCamera}
+              className="w-full rounded bg-red-500 px-4 py-2 text-white sm:w-auto"
+            >
+              Stop Camera
+            </button>
+          )}
+        </div>
+      )}
 
-      <div className="relative w-full overflow-hidden rounded bg-black aspect-video">
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-lg">
         <video
           ref={videoRef}
           autoPlay
@@ -244,7 +278,7 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
           className="absolute inset-0 h-full w-full object-cover"
         />
       </div>
-      <div className="text-sm text-gray-600 mt-2">{status}</div>
+      <div className="mt-2 text-sm text-slate-600">{status}</div>
     </div>
   );
 };

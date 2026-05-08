@@ -331,6 +331,15 @@ const AdminDashboard: React.FC = () => {
     null,
   );
   const [faceBusy, setFaceBusy] = useState(false);
+  const [branchDeleteWarning, setBranchDeleteWarning] = useState<{
+    open: boolean;
+    title: string;
+    content: string;
+  }>({
+    open: false,
+    title: "",
+    content: "",
+  });
 
   useEffect(() => {
     void fetchAll();
@@ -451,6 +460,16 @@ const AdminDashboard: React.FC = () => {
   };
 
   const handleDeleteBranch = async (branch: BranchRow) => {
+    const employeeCount = branchEmployeeCountMap.get(branch._id) || 0;
+    if (employeeCount > 0) {
+      setBranchDeleteWarning({
+        open: true,
+        title: "Cabang tidak bisa dihapus",
+        content: `Cabang ${branch.branchCode} - ${branch.name} masih memiliki ${employeeCount} karyawan. Pindahkan atau hapus karyawannya terlebih dahulu.`,
+      });
+      return;
+    }
+
     const ok = window.confirm(
       `Hapus cabang ${branch.branchCode} - ${branch.name}?`,
     );
@@ -605,6 +624,22 @@ const AdminDashboard: React.FC = () => {
     [branches, branchSearch],
   );
 
+  const branchEmployeeCountMap = useMemo(() => {
+    const counts = new Map<string, number>();
+
+    employees.forEach((employee) => {
+      const branchId =
+        typeof employee.branch === "object" && employee.branch
+          ? employee.branch._id
+          : null;
+
+      if (!branchId) return;
+      counts.set(branchId, (counts.get(branchId) || 0) + 1);
+    });
+
+    return counts;
+  }, [employees]);
+
   const filteredEmployees = useMemo(
     () =>
       employees.filter((employee) => {
@@ -738,6 +773,19 @@ const AdminDashboard: React.FC = () => {
       dataIndex: "officePhone",
       width: 150,
       render: (value) => value || "-",
+    },
+    {
+      title: "Karyawan",
+      key: "employeeCount",
+      width: 120,
+      render: (_, row) => {
+        const count = branchEmployeeCountMap.get(row._id) || 0;
+        return count > 0 ? (
+          <Tag color="blue">{count} orang</Tag>
+        ) : (
+          <Tag>0 orang</Tag>
+        );
+      },
     },
     {
       title: "Aksi",
@@ -1357,6 +1405,22 @@ const AdminDashboard: React.FC = () => {
           )}
         </main>
       </div>
+
+      <Modal
+        title={branchDeleteWarning.title}
+        open={branchDeleteWarning.open}
+        onCancel={() =>
+          setBranchDeleteWarning((prev) => ({ ...prev, open: false }))
+        }
+        onOk={() =>
+          setBranchDeleteWarning((prev) => ({ ...prev, open: false }))
+        }
+        okText="Mengerti"
+        cancelButtonProps={{ style: { display: "none" } }}
+        destroyOnClose
+      >
+        <p className="text-slate-600">{branchDeleteWarning.content}</p>
+      </Modal>
 
       <Modal
         title={editingBranch ? "Edit Cabang" : "Tambah Cabang"}
