@@ -7,6 +7,7 @@ type Props = {
 
 const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const intervalRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const processingRef = useRef(false);
@@ -84,18 +85,21 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
       setStatus("Camera connected");
 
       // create overlay canvas for debugging boxes
-      const canvas = document.createElement("canvas");
       const videoEl = videoRef.current as HTMLVideoElement | null;
       if (videoEl) {
-        canvas.width = videoEl.videoWidth || 640;
-        canvas.height = videoEl.videoHeight || 480;
-        canvas.style.position = "absolute";
-        canvas.style.left = "0";
-        canvas.style.top = "0";
-        canvas.style.pointerEvents = "none";
         const parent = videoEl.parentElement;
-        if (parent && !parent.querySelector("canvas"))
+        if (parent && !canvasRef.current) {
+          const canvas = document.createElement("canvas");
+          canvasRef.current = canvas;
+          canvas.className = "absolute inset-0 h-full w-full pointer-events-none";
           parent.appendChild(canvas);
+        }
+
+        const canvas = canvasRef.current;
+        if (canvas) {
+          canvas.width = videoEl.videoWidth || 640;
+          canvas.height = videoEl.videoHeight || 480;
+        }
       }
 
       intervalRef.current = window.setInterval(async () => {
@@ -112,6 +116,7 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
             options,
           );
           console.log("detection:", detection);
+          const canvas = canvasRef.current;
           if (canvas && detection) {
             const ctx = canvas.getContext("2d");
             if (ctx) {
@@ -188,6 +193,10 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
       streamRef.current = null;
     }
     if (videoRef.current) videoRef.current.srcObject = null;
+    if (canvasRef.current) {
+      canvasRef.current.remove();
+      canvasRef.current = null;
+    }
     processingRef.current = false;
     setStarted(false);
     setStatus("Stopped");
@@ -195,12 +204,12 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
   };
 
   return (
-    <div>
-      <div className="mb-2">
+    <div className="w-full">
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <select
           value={selectedDeviceId || ""}
           onChange={(e) => setSelectedDeviceId(e.target.value || null)}
-          className="border p-1 mr-2"
+          className="w-full sm:flex-1 border border-slate-300 bg-white px-3 py-2 rounded"
         >
           <option value="">Default camera</option>
           {devices.map((d) => (
@@ -212,28 +221,27 @@ const FaceDetector: React.FC<Props> = ({ onDescriptor }) => {
         {!started ? (
           <button
             onClick={startCamera}
-            className="px-3 py-1 bg-blue-500 text-white rounded"
+            className="w-full sm:w-auto px-4 py-2 bg-blue-500 text-white rounded"
           >
             Connect Camera
           </button>
         ) : (
           <button
             onClick={stopCamera}
-            className="px-3 py-1 bg-red-500 text-white rounded"
+            className="w-full sm:w-auto px-4 py-2 bg-red-500 text-white rounded"
           >
             Stop Camera
           </button>
         )}
       </div>
 
-      <div>
+      <div className="relative w-full overflow-hidden rounded bg-black aspect-video">
         <video
           ref={videoRef}
-          width={420}
-          height={320}
           autoPlay
           muted
-          className="bg-black"
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover"
         />
       </div>
       <div className="text-sm text-gray-600 mt-2">{status}</div>
