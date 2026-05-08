@@ -2,12 +2,25 @@ import axios from "axios";
 import { AUTH_STORAGE_KEY } from "./auth";
 
 const baseURL =
-  (import.meta.env && (import.meta.env.VITE_API_BASE_URL as string)) || "";
+  (import.meta.env && (import.meta.env.VITE_API_BASE_URL as string))?.trim() ||
+  "";
+const shouldStripApiPrefix = baseURL ? !/\/api\/?$/.test(baseURL) : false;
+
+const normalizeRequestUrl = (url: string) => {
+  if (!shouldStripApiPrefix) return url;
+  if (/^https?:\/\//i.test(url)) return url;
+  const normalized = url.replace(/^\/api(?=\/|$)/, "");
+  return normalized || "/";
+};
 
 const api = axios.create({ baseURL, withCredentials: true });
 
 api.interceptors.request.use((config) => {
   if (typeof window === "undefined") return config;
+
+  if (typeof config.url === "string") {
+    config.url = normalizeRequestUrl(config.url);
+  }
 
   const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
   if (!raw) return config;
