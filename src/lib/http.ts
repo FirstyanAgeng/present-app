@@ -4,7 +4,10 @@ import { AUTH_STORAGE_KEY } from "./auth";
 const baseURL =
   (import.meta.env && (import.meta.env.VITE_API_BASE_URL as string))?.trim() ||
   "";
-const shouldStripApiPrefix = baseURL ? !/\/api\/?$/.test(baseURL) : false;
+const isLocalBackend = /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(\/|$)/i.test(
+  baseURL,
+);
+const shouldStripApiPrefix = isLocalBackend;
 
 const normalizeRequestUrl = (url: string) => {
   if (!shouldStripApiPrefix) return url;
