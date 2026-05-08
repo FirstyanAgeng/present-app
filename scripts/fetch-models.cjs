@@ -28,6 +28,9 @@ function main() {
 
   // clone shallow
   const repo = "https://github.com/justadudewhohacks/face-api.js-models.git";
+  if (fs.existsSync(tmpDir)) {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
   const res = spawnSync("git", ["clone", "--depth", "1", repo, tmpDir], {
     stdio: "inherit",
   });

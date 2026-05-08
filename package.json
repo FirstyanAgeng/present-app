@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "fetch-models": "node scripts/fetch-models.cjs",
-    "build": "tsc -b && vite build",
+    "vercel-build": "node scripts/fetch-models.cjs && tsc -b && vite build",
+    "build": "node scripts/fetch-models.cjs && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
