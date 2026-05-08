@@ -4,7 +4,7 @@ import { AUTH_STORAGE_KEY } from "./auth";
 const baseURL =
   (import.meta.env && (import.meta.env.VITE_API_BASE_URL as string)) || "";
 
-const api = axios.create({ baseURL });
+const api = axios.create({ baseURL, withCredentials: true });
 
 api.interceptors.request.use((config) => {
   if (typeof window === "undefined") return config;
