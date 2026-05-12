@@ -64,7 +64,7 @@ const Login: React.FC = () => {
           />
           <div>
             <div className="text-2xl font-semibold">
-              PT. Tanjung Mulia Informatika
+              PT TMI
             </div>
             <div className="text-blue-100 mt-1">Sistem Presensi Karyawan</div>
           </div>
@@ -91,7 +91,7 @@ const Login: React.FC = () => {
             />
             <div>
               <div className="text-xl font-semibold text-slate-900">
-                PT. Tanjung Mulia Informatika
+                PT TMI
               </div>
               <div className="text-sm text-slate-500">
                 Sistem Presensi Karyawan

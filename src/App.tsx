@@ -58,7 +58,7 @@ function AppContent() {
             />
             <div>
               <div className="text-xl font-semibold">
-                PT. Tanjung Mulia Informatika
+                PT TMI
               </div>
               <div className="text-sm text-blue-100">
                 {auth?.branchName || "Cabang belum dipilih"} |{" "}
@@ -154,7 +154,7 @@ function AppContent() {
 
       <footer className="bg-[#093697] text-slate-100 py-4">
         <div className="w-full px-6 text-center text-sm">
-          {"\u00A9"} 2026 PT. Tanjung Mulia Informatika. All Rights Reserved.
+          {"\u00A9"} 2026 PT TMI. All Rights Reserved.
         </div>
       </footer>
     </div>
